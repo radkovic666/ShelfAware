@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h2><i class="fas fa-map-pin"></i> Управление на рафтове</h2>
+        <a href="/admin" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i> Назад</a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-plus-circle"></i> Добавяне на нов рафт</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" action="/api/shelves">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Име на рафт *</label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="name" 
+                               name="name" 
+                               placeholder="например: А-01, Б-12" 
+                               required>
+                        <div class="form-text">Уникален идентификатор на рафта</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Описание (незадължително)</label>
+                        <textarea class="form-control" 
+                                  id="description" 
+                                  name="description" 
+                                  rows="2" 
+                                  placeholder="например: Коридор 4, горен рафт"></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-save"></i> Добавяне на рафт
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0"><i class="fas fa-list"></i> Съществуващи рафтове</h5>
+            </div>
+            <div class="card-body">
+                {% if shelves %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Име</th>
+                                <th>Описание</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for shelf in shelves %}
+                            <tr>
+                                <td>{{ shelf.id }}</td>
+                                <td><span class="badge bg-primary">{{ shelf.name }}</span></td>
+                                <td>{{ shelf.description or '—' }}</td>
+                                <td>
+                                    <form method="post" 
+                                          action="/api/shelves/{{ shelf.id }}/delete" 
+                                          style="display:inline;"
+                                          onsubmit="return confirm('Изтриване на рафт \'{{ shelf.name }}\'? Това ще се провали, ако има продукти, назначени към него.');">
+                                        <button type="submit" class="btn btn-sm btn-danger">
+                                            <i class="fas fa-trash"></i> Изтриване
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> Все още няма добавени рафтове. Използвайте формата вляво, за да добавите.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

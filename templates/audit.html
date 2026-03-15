@@ -1,0 +1,405 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h2><i class="fas fa-history"></i> Дневник на действията</h2>
+        <a href="/admin" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i> Назад</a>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        <!-- Контроли за пагинация -->
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-outline-primary btn-sm per-page-btn {% if per_page == 25 %}active{% endif %}" data-per-page="25">25</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm per-page-btn {% if per_page == 50 %}active{% endif %}" data-per-page="50">50</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm per-page-btn {% if per_page == 100 %}active{% endif %}" data-per-page="100">100</button>
+                </div>
+                <span class="ms-2 text-muted">записи на страница</span>
+            </div>
+            <div class="col-md-6 text-md-end">
+                <span class="text-muted">
+                    {% if total_logs > 0 %}
+                        {% set start_record = (page - 1) * per_page + 1 %}
+                        {% set end_record = page * per_page %}
+                        {% if end_record > total_logs %}
+                            {% set end_record = total_logs %}
+                        {% endif %}
+                        Показва {{ start_record }} - {{ end_record }} от общо {{ total_logs }} записа
+                    {% else %}
+                        Показва 0 - 0 от общо 0 записа
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-striped">
+                <thead>
+                    <tr>
+                        <th>Дата и час</th>
+                        <th>Потребител</th>
+                        <th>Действие</th>
+                        <th style="min-width: 300px;">Детайли</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td>{{ log.timestamp }}</td>
+                        <td>
+                            <i class="fas fa-user"></i> {{ log.username }}
+                        </td>
+                        <td>
+                            {% if log.action == 'SCAN_SUCCESS' %}
+                                <span class="badge bg-success">{{ log.action }}</span>
+                            {% elif log.action == 'SCAN_FAIL' %}
+                                <span class="badge bg-warning text-dark">{{ log.action }}</span>
+                            {% elif log.action == 'PRODUCT_CREATE' %}
+                                <span class="badge bg-info">{{ log.action }}</span>
+                            {% elif log.action == 'PRODUCT_DELETE' %}
+                                <span class="badge bg-danger">{{ log.action }}</span>
+                            {% elif log.action == 'PRODUCT_MOVE' %}
+                                <span class="badge bg-primary">{{ log.action }}</span>
+                            {% elif log.action == 'SHELF_CREATE' %}
+                                <span class="badge bg-secondary">{{ log.action }}</span>
+                            {% elif log.action == 'SHELF_DELETE' %}
+                                <span class="badge bg-dark">{{ log.action }}</span>
+                            {% elif log.action == 'USER_CREATE' %}
+                                <span class="badge bg-success">{{ log.action }}</span>
+                            {% elif log.action == 'USER_DELETE' %}
+                                <span class="badge bg-danger">{{ log.action }}</span>
+                            {% elif log.action == 'PASSWORD_CHANGE' %}
+                                <span class="badge bg-warning text-dark">{{ log.action }}</span>
+                            {% elif log.action == 'REPORT_DOWNLOAD' %}
+                                <span class="badge bg-info">{{ log.action }}</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ log.action }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if log.details %}
+                                {% set details = log.details|from_json %}
+                                <div class="details-container">
+                                    {% if log.action == 'PRODUCT_MOVE' %}
+                                        <div class="mb-1">
+                                            <i class="fas fa-box text-primary"></i>
+                                            <strong>Продукт:</strong> 
+                                            <span class="product-name">{{ details.product_name or 'ID: ' + details.product_id|string }}</span>
+                                        </div>
+                                        <div class="mb-1">
+                                            <i class="fas fa-arrow-right text-warning"></i>
+                                            <strong>Преместване:</strong>
+                                            <span class="badge bg-secondary">{{ details.from_shelf_name or 'Рафт ' + details.from_shelf|string }}</span>
+                                            <i class="fas fa-arrow-right mx-1"></i>
+                                            <span class="badge bg-success">{{ details.to_shelf_name or 'Рафт ' + details.to_shelf|string }}</span>
+                                        </div>
+                                    
+                                    {% elif log.action == 'PRODUCT_CREATE' %}
+                                        <div class="mb-1">
+                                            <i class="fas fa-box text-primary"></i>
+                                            <strong>Продукт:</strong> 
+                                            <span class="product-name">{{ details.name }} ({{ details.barcode }})</span>
+                                        </div>
+                                        <div class="mb-1">
+                                            <i class="fas fa-map-pin text-success"></i>
+                                            <strong>Рафт:</strong> 
+                                            <span class="badge bg-info">{{ details.shelf_name or 'ID: ' + details.shelf_id|string }}</span>
+                                        </div>
+                                    
+                                    {% elif log.action == 'PRODUCT_DELETE' %}
+                                        <div class="mb-1">
+                                            <i class="fas fa-box text-danger"></i>
+                                            <strong>Изтрит продукт:</strong> 
+                                            <span class="product-name">{{ details.name }} ({{ details.barcode }})</span>
+                                        </div>
+                                    
+                                    {% elif log.action == 'SHELF_CREATE' %}
+                                        <div class="mb-1">
+                                            <i class="fas fa-map-pin text-success"></i>
+                                            <strong>Създаден рафт:</strong> 
+                                            <span class="badge bg-info">{{ details.name }}</span>
+                                        </div>
+                                        {% if details.description %}
+                                        <div class="mb-1">
+                                            <i class="fas fa-align-left text-muted"></i>
+                                            <span>{{ details.description }}</span>
+                                        </div>
+                                        {% endif %}
+                                    
+                                    {% elif log.action == 'SHELF_DELETE' %}
+                                        <div class="mb-1">
+                                            <i class="fas fa-map-pin text-danger"></i>
+                                            <strong>Изтрит рафт:</strong> 
+                                            <span class="badge bg-secondary">{{ details.name or 'ID: ' + details.shelf_id|string }}</span>
+                                        </div>
+                                    
+                                    {% elif log.action == 'USER_CREATE' %}
+                                        <div class="mb-1">
+                                            <i class="fas fa-user-plus text-success"></i>
+                                            <strong>Нов потребител:</strong> 
+                                            <span class="badge bg-info">{{ details.username }}</span>
+                                            <span class="badge bg-{{ 'danger' if details.role == 'admin' else 'secondary' }}">{{ details.role }}</span>
+                                        </div>
+                                    
+                                    {% elif log.action == 'USER_DELETE' %}
+                                        <div class="mb-1">
+                                            <i class="fas fa-user-minus text-danger"></i>
+                                            <strong>Изтрит потребител:</strong> 
+                                            <span class="badge bg-secondary">{{ details.username }}</span>
+                                        </div>
+                                    
+                                    {% elif log.action == 'PASSWORD_CHANGE' %}
+                                        <div class="mb-1">
+                                            <i class="fas fa-key text-warning"></i>
+                                            <strong>Смяна на парола:</strong> 
+                                            <span class="badge bg-info">{{ details.username or 'Потребител ' + details.user_id|string }}</span>
+                                        </div>
+                                    
+                                    {% elif log.action == 'REPORT_DOWNLOAD' %}
+                                        <div class="mb-1">
+                                            <i class="fas fa-file-csv text-success"></i>
+                                            <strong>Изтеглен доклад:</strong> 
+                                            <span class="badge bg-info">{{ details.report }}</span>
+                                        </div>
+                                    
+                                    {% elif log.action == 'SCAN_SUCCESS' %}
+                                        <div class="mb-1">
+                                            <i class="fas fa-check-circle text-success"></i>
+                                            <strong>Сканиран:</strong> 
+                                            <span class="product-name">{{ details.product }} ({{ details.barcode }})</span>
+                                        </div>
+                                    
+                                    {% elif log.action == 'SCAN_FAIL' %}
+                                        <div class="mb-1">
+                                            <i class="fas fa-times-circle text-danger"></i>
+                                            <strong>Неуспешно сканиране:</strong> 
+                                            <span class="barcode">{{ details.barcode }}</span>
+                                        </div>
+                                    
+                                    {% else %}
+                                        <!-- За всички останали действия показваме JSON -->
+                                        <pre class="mb-0" style="font-size:0.85rem; max-width: 400px; overflow-x: auto;">{{ log.details }}</pre>
+                                    {% endif %}
+                                </div>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if not logs %}
+        <p class="text-muted">Все още няма записи в дневника.</p>
+        {% endif %}
+        
+        <!-- Навигация за пагинация -->
+        {% if total_pages > 1 %}
+        <nav aria-label="Page navigation" class="mt-3">
+            <ul class="pagination justify-content-center">
+                <!-- Бутон за първа страница -->
+                {% if page > 1 %}
+                <li class="page-item">
+                    <a class="page-link" href="/admin/audit?page=1&per_page={{ per_page }}" aria-label="Първа">
+                        <span aria-hidden="true">&laquo;&laquo;</span>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">&laquo;&laquo;</span>
+                </li>
+                {% endif %}
+                
+                <!-- Бутон за предишна страница -->
+                {% if page > 1 %}
+                <li class="page-item">
+                    <a class="page-link" href="/admin/audit?page={{ page - 1 }}&per_page={{ per_page }}" aria-label="Предишна">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">&laquo;</span>
+                </li>
+                {% endif %}
+                
+                <!-- Номера на страници -->
+                {% set start_page = [1, page - 2]|max %}
+                {% set end_page = [total_pages, page + 2]|min %}
+                
+                {% if start_page > 1 %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+                
+                {% for p in range(start_page, end_page + 1) %}
+                    {% if p == page %}
+                    <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+                    {% else %}
+                    <li class="page-item"><a class="page-link" href="/admin/audit?page={{ p }}&per_page={{ per_page }}">{{ p }}</a></li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if end_page < total_pages %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+                
+                <!-- Бутон за следваща страница -->
+                {% if page < total_pages %}
+                <li class="page-item">
+                    <a class="page-link" href="/admin/audit?page={{ page + 1 }}&per_page={{ per_page }}" aria-label="Следваща">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">&raquo;</span>
+                </li>
+                {% endif %}
+                
+                <!-- Бутон за последна страница -->
+                {% if page < total_pages %}
+                <li class="page-item">
+                    <a class="page-link" href="/admin/audit?page={{ total_pages }}&per_page={{ per_page }}" aria-label="Последна">
+                        <span aria-hidden="true">&raquo;&raquo;</span>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">&raquo;&raquo;</span>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<!-- JavaScript за пагинацията и обработка на JSON -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Обработка на кликване върху бутоните за брой записи
+    const perPageButtons = document.querySelectorAll('.per-page-btn');
+    perPageButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const perPage = this.getAttribute('data-per-page');
+            const currentUrl = new URL(window.location.href);
+            
+            // Запазваме текущия път и добавяме параметрите
+            currentUrl.searchParams.set('per_page', perPage);
+            currentUrl.searchParams.set('page', '1'); // Връщаме се на първа страница
+            
+            // Презареждане страницата
+            window.location.href = currentUrl.toString();
+        });
+    });
+    
+    // Добавяне на подсказка за пагинацията
+    const paginationLinks = document.querySelectorAll('.pagination a');
+    paginationLinks.forEach(link => {
+        link.addEventListener('mouseenter', function() {
+            this.style.transition = 'all 0.3s ease';
+        });
+    });
+});
+</script>
+
+<style>
+/* Стилове за пагинацията */
+.pagination {
+    margin-bottom: 0;
+}
+
+.page-link {
+    color: #0d6efd;
+    transition: all 0.2s ease;
+}
+
+.page-link:hover {
+    background-color: #e9ecef;
+    transform: translateY(-2px);
+}
+
+.page-item.active .page-link {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+
+.per-page-btn {
+    transition: all 0.2s ease;
+}
+
+.per-page-btn:hover {
+    transform: translateY(-2px);
+}
+
+.per-page-btn.active {
+    background-color: #0d6efd;
+    color: white;
+    border-color: #0d6efd;
+}
+
+/* Стилове за детайлите */
+.details-container {
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.details-container .product-name {
+    font-weight: 500;
+    color: #0d6efd;
+}
+
+.details-container .barcode {
+    font-family: 'Courier New', monospace;
+    background-color: #f8f9fa;
+    padding: 2px 4px;
+    border-radius: 3px;
+}
+
+.details-container .badge {
+    font-size: 0.8rem;
+}
+
+/* Стилове за таблицата */
+.table td pre {
+    background-color: #f8f9fa;
+    padding: 0.25rem;
+    border-radius: 0.25rem;
+    margin: 0;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+.table td {
+    vertical-align: middle;
+}
+
+/* Анимация при зареждане */
+.table tbody tr {
+    animation: fadeIn 0.5s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Стилове за иконите */
+.details-container i {
+    width: 20px;
+    text-align: center;
+    margin-right: 5px;
+}
+</style>
+{% endblock %}

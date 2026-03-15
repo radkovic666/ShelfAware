@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h2><i class="fas fa-users-cog"></i> Управление на потребители</h2>
+        <a href="/admin" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i> Назад</a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card shadow">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="fas fa-user-plus"></i> Добавяне на нов потребител</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" action="/api/users">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Потребителско име</label>
+                        <input type="text" class="form-control" id="username" name="username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Парола</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="role" class="form-label">Роля</label>
+                        <select class="form-select" id="role" name="role">
+                            <option value="user">Потребител</option>
+                            <option value="admin">Администратор</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-warning w-100 text-dark">
+                        <i class="fas fa-save"></i> Добавяне на потребител
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0"><i class="fas fa-list"></i> Съществуващи потребители</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Потребителско име</th>
+                                <th>Роля</th>
+                                <th>Създаден на</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for u in users %}
+                            <tr>
+                                <td>{{ u.id }}</td>
+                                <td>
+                                    <i class="fas fa-user"></i> {{ u.username }}
+                                    {% if u.id == user.id %}
+                                        <span class="badge bg-secondary">(текущ)</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if u.role == 'admin' %}
+                                        <span class="badge bg-danger">{{ u.role }}</span>
+                                    {% else %}
+                                        <span class="badge bg-info">{{ u.role }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ u.created_at }}</td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        {% if u.id != user.id and u.username != 'admin' %}
+                                            <form method="post" action="/api/users/{{ u.id }}/delete" style="display:inline;" onsubmit="return confirm('Изтриване на потребител {{ u.username }}?');">
+                                                <button type="submit" class="btn btn-sm btn-danger" title="Изтриване">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            <button type="button" class="btn btn-sm btn-secondary" disabled title="{{ 'Това е вашият профил' if u.id == user.id else 'Администратор admin не може да бъде изтрит' }}">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        {% endif %}
+                                        
+                                        {% if u.id == user.id %}
+                                            <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#passwordModal-{{ u.id }}" title="Смяна на парола">
+                                                <i class="fas fa-key"></i>
+                                            </button>
+                                        {% else %}
+                                            <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#passwordModal-{{ u.id }}" title="Смяна на парола">
+                                                <i class="fas fa-key"></i>
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            <!-- Password Modal -->
+                            <div class="modal fade" id="passwordModal-{{ u.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <form method="post" action="/api/users/{{ u.id }}/password">
+                                            <div class="modal-header bg-warning text-dark">
+                                                <h5 class="modal-title"><i class="fas fa-key"></i> Смяна на парола</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <p class="mb-3">Смяна на парола за потребител: <strong>{{ u.username }}</strong></p>
+                                                <div class="mb-3">
+                                                    <label for="new_password_{{ u.id }}" class="form-label">Нова парола</label>
+                                                    <input type="password" name="new_password" id="new_password_{{ u.id }}" class="form-control" placeholder="Въведете нова парола" required>
+                                                </div>
+                                                {% if u.id == user.id %}
+                                                <div class="alert alert-info">
+                                                    <i class="fas fa-info-circle"></i> Вие сменяте собствената си парола.
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отказ</button>
+                                                <button type="submit" class="btn btn-warning text-dark">
+                                                    <i class="fas fa-save"></i> Обнови парола
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                {% if not users %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> Все още няма добавени потребители.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Добавяме малко CSS за подобряване на визуализацията -->
+<style>
+.btn-group {
+    gap: 0.25rem;
+}
+
+.btn-warning {
+    color: #212529;
+    background-color: #ffc107;
+    border-color: #ffc107;
+}
+
+.btn-warning:hover {
+    color: #212529;
+    background-color: #ffca2c;
+    border-color: #ffc720;
+}
+
+.bg-warning {
+    background-color: #ffc107 !important;
+}
+
+.text-dark {
+    color: #212529 !important;
+}
+
+/* Ховър ефект за бутоните */
+.btn-group .btn:not(:disabled) {
+    transition: all 0.2s ease;
+}
+
+.btn-group .btn:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+
+/* Стилове за деактивиран бутон */
+.btn-group .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Стилове за модалния прозорец */
+.modal-header.bg-warning {
+    border-bottom: 1px solid #e0a800;
+}
+
+.modal-footer .btn-warning {
+    background-color: #ffc107;
+    border-color: #ffc107;
+}
+
+.modal-footer .btn-warning:hover {
+    background-color: #ffca2c;
+    border-color: #ffc720;
+}
+
+/* Информационен текст */
+.badge.bg-secondary {
+    font-size: 0.75rem;
+    margin-left: 0.5rem;
+}
+</style>
+{% endblock %}

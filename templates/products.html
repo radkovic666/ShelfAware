@@ -1,0 +1,547 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h2><i class="fas fa-box"></i> Управление на продукти</h2>
+        <a href="/admin" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i> Назад</a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-plus-circle"></i> Добавяне на нов продукт</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" action="/api/products">
+                    <div class="mb-3">
+                        <label for="barcode" class="form-label">Баркод *</label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="barcode" 
+                               name="barcode" 
+                               placeholder="Сканирайте или въведете баркод" 
+                               required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Име на продукт *</label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="name" 
+                               name="name" 
+                               placeholder="например: Ски яке" 
+                               required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="shelf_id" class="form-label">Местоположение *</label>
+                        <select class="form-select" id="shelf_id" name="shelf_id" required>
+                            <option value="">Изберете рафт...</option>
+                            {% for shelf in shelves %}
+                            <option value="{{ shelf.id }}">{{ shelf.name }} {% if shelf.description %}- {{ shelf.description }}{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="fas fa-save"></i> Добавяне на продукт
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-boxes"></i> Продуктов инвентар</h5>
+                <!-- Лента за търсене -->
+                <div class="d-flex">
+                    <div class="input-group input-group-sm" style="width: 300px;">
+                        <span class="input-group-text bg-secondary text-white" id="search-icon">
+                            <i class="fas fa-barcode"></i>
+                        </span>
+                        <input type="text" 
+                               class="form-control form-control-sm" 
+                               id="searchInput" 
+                               placeholder="Търсене по баркод или име..." 
+                               aria-label="Търсене по баркод или име"
+                               autocomplete="off">
+                        <button class="btn btn-warning btn-sm" type="button" id="clearSearch" title="Изчисти търсенето">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Индикация за търсене -->
+                <div id="searchStatus" class="mb-2" style="display: none;">
+                    <span class="badge bg-info p-2">
+                        <i class="fas fa-search"></i> Търсене: <span id="searchQuery"></span>
+                        <button type="button" class="btn-close btn-close-white ms-2" id="clearSearchBadge" style="font-size: 0.5rem;"></button>
+                    </span>
+                </div>
+
+                <!-- Контроли за пагинация -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-outline-primary btn-sm per-page-btn {% if per_page == 25 %}active{% endif %}" data-per-page="25">25</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm per-page-btn {% if per_page == 50 %}active{% endif %}" data-per-page="50">50</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm per-page-btn {% if per_page == 100 %}active{% endif %}" data-per-page="100">100</button>
+                        </div>
+                        <span class="ms-2 text-muted">записи на страница</span>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <span class="text-muted">
+                            {% if total_products > 0 %}
+                                {% set start_record = (page - 1) * per_page + 1 %}
+                                {% set end_record = page * per_page %}
+                                {% if end_record > total_products %}
+                                    {% set end_record = total_products %}
+                                {% endif %}
+                                Показва {{ start_record }} - {{ end_record }} от общо {{ total_products }} продукта
+                            {% else %}
+                                Показва 0 - 0 от общо 0 продукта
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                
+                <div id="noResultsMessage" class="alert alert-warning" style="display: none;">
+                    <i class="fas fa-exclamation-triangle"></i> Няма намерени продукти с този баркод или име.
+                </div>
+                
+                {% if products %}
+                <div class="table-responsive">
+                    <table class="table table-hover" id="productsTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Баркод</th>
+                                <th>Име</th>
+                                <th>Рафт</th>
+                                <th>Преместване</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in products %}
+                            <tr data-barcode="{{ product.barcode }}">
+                                <td>{{ product.id }}</td>
+                                <td><code class="barcode-text">{{ product.barcode }}</code></td>
+                                <td class="product-name">{{ product.name }}</td>
+                                <td><span class="badge bg-info">{{ product.shelf_name }}</span></td>
+                                <td>
+                                    <form method="post" action="/api/products/{{ product.id }}/move" class="d-flex">
+                                        <select name="new_shelf_id" class="form-select form-select-sm me-2" style="width: auto;">
+                                            {% for shelf in shelves %}
+                                            <option value="{{ shelf.id }}" {% if shelf.id == product.shelf_id %}selected{% endif %}>
+                                                {{ shelf.name }}
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-primary">
+                                            <i class="fas fa-arrows-alt"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                                <td>
+                                    <form method="post" 
+                                          action="/api/products/{{ product.id }}/delete" 
+                                          style="display:inline;"
+                                          onsubmit="return confirm('Изтриване на продукт \'{{ product.name }}\'?');">
+                                        <button type="submit" class="btn btn-sm btn-danger">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Пагинация -->
+                {% if total_pages > 1 %}
+                <nav aria-label="Page navigation" class="mt-3">
+                    <ul class="pagination justify-content-center">
+                        <!-- Първа страница -->
+                        {% if page > 1 %}
+                        <li class="page-item">
+                            <a class="page-link" href="/admin/products?page=1&per_page={{ per_page }}" aria-label="Първа">
+                                <span aria-hidden="true">&laquo;&laquo;</span>
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">&laquo;&laquo;</span>
+                        </li>
+                        {% endif %}
+
+                        <!-- Предишна -->
+                        {% if page > 1 %}
+                        <li class="page-item">
+                            <a class="page-link" href="/admin/products?page={{ page - 1 }}&per_page={{ per_page }}" aria-label="Предишна">
+                                <span aria-hidden="true">&laquo;</span>
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">&laquo;</span>
+                        </li>
+                        {% endif %}
+
+                        <!-- Номера на страници -->
+                        {% set start_page = [1, page - 2]|max %}
+                        {% set end_page = [total_pages, page + 2]|min %}
+
+                        {% if start_page > 1 %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+
+                        {% for p in range(start_page, end_page + 1) %}
+                            {% if p == page %}
+                            <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+                            {% else %}
+                            <li class="page-item"><a class="page-link" href="/admin/products?page={{ p }}&per_page={{ per_page }}">{{ p }}</a></li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if end_page < total_pages %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+
+                        <!-- Следваща -->
+                        {% if page < total_pages %}
+                        <li class="page-item">
+                            <a class="page-link" href="/admin/products?page={{ page + 1 }}&per_page={{ per_page }}" aria-label="Следваща">
+                                <span aria-hidden="true">&raquo;</span>
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">&raquo;</span>
+                        </li>
+                        {% endif %}
+
+                        <!-- Последна -->
+                        {% if page < total_pages %}
+                        <li class="page-item">
+                            <a class="page-link" href="/admin/products?page={{ total_pages }}&per_page={{ per_page }}" aria-label="Последна">
+                                <span aria-hidden="true">&raquo;&raquo;</span>
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">&raquo;&raquo;</span>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> Все още няма добавени продукти. Използвайте формата вляво, за да добавите.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const searchStatus = document.getElementById('searchStatus');
+    const searchQuery = document.getElementById('searchQuery');
+    const noResultsMessage = document.getElementById('noResultsMessage');
+    const clearSearchBtn = document.getElementById('clearSearch');
+    const clearSearchBadge = document.getElementById('clearSearchBadge');
+    const table = document.getElementById('productsTable');
+    const tableRows = table ? table.querySelectorAll('tbody tr') : [];
+    
+    // Функция за търсене
+    function searchProducts() {
+        const searchTerm = searchInput.value.trim().toLowerCase();
+        
+        if (searchTerm === '') {
+            // Показване на всички редове
+            tableRows.forEach(row => {
+                row.style.display = '';
+            });
+            searchStatus.style.display = 'none';
+            noResultsMessage.style.display = 'none';
+            // Възстановяване на оригиналния текст
+            restoreOriginalText();
+            return;
+        }
+        
+        // Показване на статуса
+        searchQuery.textContent = searchTerm;
+        searchStatus.style.display = 'block';
+        
+        let foundCount = 0;
+        
+        // Търсене в редовете
+        tableRows.forEach(row => {
+            const barcode = row.getAttribute('data-barcode').toLowerCase();
+            const nameElement = row.querySelector('.product-name');
+            const name = nameElement ? nameElement.textContent.toLowerCase() : '';
+            
+            if (barcode.includes(searchTerm) || name.includes(searchTerm)) {
+                row.style.display = '';
+                foundCount++;
+                
+                // Подчертаване на намерения текст в баркода (ако търсим по баркод)
+                // Може да се разшири и за името, но за момента само баркод
+                if (barcode.includes(searchTerm)) {
+                    highlightBarcode(row, searchTerm);
+                } else {
+                    // Ако не е намерено в баркода, но е в името, премахваме подчертаването
+                    removeHighlight(row);
+                }
+            } else {
+                row.style.display = 'none';
+            }
+        });
+        
+        // Показване на съобщение, ако няма резултати
+        if (foundCount === 0) {
+            noResultsMessage.style.display = 'block';
+        } else {
+            noResultsMessage.style.display = 'none';
+        }
+        
+        // Автоматично превъртане до първия намерен резултат
+        if (foundCount > 0) {
+            const firstVisibleRow = Array.from(tableRows).find(row => row.style.display !== 'none');
+            if (firstVisibleRow) {
+                firstVisibleRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                
+                // Визуален акцент върху първия намерен резултат
+                firstVisibleRow.style.backgroundColor = '#fff3cd';
+                setTimeout(() => {
+                    firstVisibleRow.style.backgroundColor = '';
+                }, 2000);
+            }
+        }
+    }
+    
+    // Функция за подчертаване на текста в баркода
+    function highlightBarcode(row, searchTerm) {
+        const barcodeCell = row.querySelector('.barcode-text');
+        if (barcodeCell) {
+            const originalText = barcodeCell.textContent;
+            const regex = new RegExp(`(${searchTerm})`, 'gi');
+            barcodeCell.innerHTML = originalText.replace(regex, '<mark>$1</mark>');
+        }
+    }
+    
+    // Функция за премахване на подчертаването
+    function removeHighlight(row) {
+        const barcodeCell = row.querySelector('.barcode-text');
+        if (barcodeCell) {
+            barcodeCell.innerHTML = barcodeCell.textContent;
+        }
+    }
+    
+    // Функция за възстановяване на оригиналния текст за всички редове
+    function restoreOriginalText() {
+        tableRows.forEach(row => {
+            const barcodeCell = row.querySelector('.barcode-text');
+            if (barcodeCell) {
+                barcodeCell.innerHTML = barcodeCell.textContent;
+            }
+        });
+    }
+    
+    // Функция за изчистване на търсенето
+    function clearSearch() {
+        searchInput.value = '';
+        searchStatus.style.display = 'none';
+        noResultsMessage.style.display = 'none';
+        
+        // Показване на всички редове
+        tableRows.forEach(row => {
+            row.style.display = '';
+        });
+        
+        // Възстановяване на оригиналния текст
+        restoreOriginalText();
+        
+        // Фокус върху полето за търсене
+        searchInput.focus();
+    }
+    
+    // Събитие при въвеждане в полето за търсене
+    searchInput.addEventListener('input', function() {
+        restoreOriginalText(); // Възстановяваме предишно подчертаване
+        searchProducts();
+    });
+    
+    // Събитие при натискане на Enter
+    searchInput.addEventListener('keypress', function(event) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            searchProducts();
+        }
+    });
+    
+    // Събитие при фокус върху полето за търсене (за скенер)
+    searchInput.addEventListener('focus', function() {
+        this.select();
+    });
+    
+    // Бутон за изчистване
+    clearSearchBtn.addEventListener('click', clearSearch);
+    
+    // Изчистване от badge-а
+    if (clearSearchBadge) {
+        clearSearchBadge.addEventListener('click', clearSearch);
+    }
+    
+    // Поддръжка за скенер (автоматично търсене след въвеждане)
+    let scanTimeout;
+    searchInput.addEventListener('keydown', function(event) {
+        clearTimeout(scanTimeout);
+        scanTimeout = setTimeout(() => {
+            if (this.value.length > 2) { // Търси само ако са въведени поне 3 символа (променено на 2)
+                searchProducts();
+            }
+        }, 300);
+    });
+    
+    // Ако има параметър в URL-то за търсене
+    const urlParams = new URLSearchParams(window.location.search);
+    const searchParam = urlParams.get('search');
+    if (searchParam) {
+        searchInput.value = searchParam;
+        searchProducts();
+    }
+
+    // Обработка на кликване върху бутоните за брой записи
+    const perPageButtons = document.querySelectorAll('.per-page-btn');
+    perPageButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const perPage = this.getAttribute('data-per-page');
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.set('per_page', perPage);
+            currentUrl.searchParams.set('page', '1'); // Връщаме се на първа страница
+            window.location.href = currentUrl.toString();
+        });
+    });
+});
+</script>
+
+<style>
+/* Стилове за подобрена визуализация */
+mark {
+    background-color: #ffc107;
+    padding: 2px;
+    border-radius: 3px;
+    font-weight: bold;
+}
+
+#searchInput {
+    border: none;
+    transition: all 0.3s ease;
+}
+
+#searchInput:focus {
+    box-shadow: 0 0 0 0.2rem rgba(255, 193, 7, 0.25);
+}
+
+.input-group-text {
+    border: none;
+}
+
+.btn-sm i {
+    font-size: 0.875rem;
+}
+
+/* Анимация за намерените редове */
+@keyframes highlight {
+    0% {
+        background-color: #fff3cd;
+    }
+    100% {
+        background-color: transparent;
+    }
+}
+
+.highlight-row {
+    animation: highlight 2s ease;
+}
+
+/* Стилове за статуса на търсене */
+#searchStatus {
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Стилове за таблицата */
+.table td {
+    vertical-align: middle;
+}
+
+.barcode-text {
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+}
+
+/* Ховър ефект за редовете */
+.table-hover tbody tr:hover {
+    background-color: rgba(0,0,0,.075);
+    transition: background-color 0.2s ease;
+}
+
+/* Стилове за пагинацията */
+.pagination {
+    margin-bottom: 0;
+}
+
+.page-link {
+    color: #0d6efd;
+    transition: all 0.2s ease;
+}
+
+.page-link:hover {
+    background-color: #e9ecef;
+    transform: translateY(-2px);
+}
+
+.page-item.active .page-link {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+
+.per-page-btn {
+    transition: all 0.2s ease;
+}
+
+.per-page-btn:hover {
+    transform: translateY(-2px);
+}
+
+.per-page-btn.active {
+    background-color: #0d6efd;
+    color: white;
+    border-color: #0d6efd;
+}
+</style>
+{% endblock %}

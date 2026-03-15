@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h2><i class="fas fa-cog"></i> Админ Панел</h2>
+        <p class="text-muted">Управление на рафтове, продукти, потребители и преглед на дневник</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card shadow h-100">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-map-pin"></i> Управление на рафтове</h5>
+            </div>
+            <div class="card-body">
+                <p>Добавяне, редактиране и премахване на рафтове.</p>
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-check text-success"></i> Създаване на нови рафтове</li>
+                    <li><i class="fas fa-check text-success"></i> Добавяне на описания</li>
+                    <li><i class="fas fa-check text-success"></i> Изтриване на празни рафтове</li>
+                </ul>
+                <a href="/admin/shelves" class="btn btn-primary mt-3">
+                    <i class="fas fa-arrow-right"></i> Управление на рафтове
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card shadow h-100">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-box"></i> Управление на продукти</h5>
+            </div>
+            <div class="card-body">
+                <p>Добавяне на продукти и разпределяне по рафтове.</p>
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-check text-success"></i> Добавяне на нови продукти с баркодове</li>
+                    <li><i class="fas fa-check text-success"></i> Преместване на продукти между рафтове</li>
+                    <li><i class="fas fa-check text-success"></i> Изтриване на продукти</li>
+                </ul>
+                <a href="/admin/products" class="btn btn-success mt-3">
+                    <i class="fas fa-arrow-right"></i> Управление на продукти
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow h-100">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="fas fa-users-cog"></i> Управление на потребители</h5>
+            </div>
+            <div class="card-body">
+                <p>Създаване и управление на системни потребители.</p>
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-check text-success"></i> Добавяне/изтриване на потребители</li>
+                    <li><i class="fas fa-check text-success"></i> Смяна на пароли</li>
+                    <li><i class="fas fa-check text-success"></i> Задаване на роли (админ/потребител)</li>
+                </ul>
+                <a href="/admin/users" class="btn btn-warning mt-3">
+                    <i class="fas fa-arrow-right"></i> Управление на потребители
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow h-100">
+            <div class="card-header" style="background-color: #6f42c1; color: white;">
+                <h5 class="mb-0"><i class="fas fa-history"></i> Дневник на действията</h5>
+            </div>
+            <div class="card-body">
+                <p>Преглед на всички действия, извършени от потребителите.</p>
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-check text-success"></i> Проследяване на промени в инвентара</li>
+                    <li><i class="fas fa-check text-success"></i> Мониторинг на потребителска активност</li>
+                </ul>
+                <a href="/admin/audit" class="btn" style="background-color: #6f42c1; color: white; border: none;">
+                    <i class="fas fa-arrow-right"></i> Преглед на дневника
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-12">
+        <div class="card shadow">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="fas fa-download"></i> Справки</h5>
+            </div>
+            <div class="card-body">
+                <p>Изтегляне на актуален инвентарен отчет (CSV).</p>
+                <a href="/api/report/shelves" class="btn btn-danger">
+                    <i class="fas fa-file-csv"></i> Изтегли справка за рафтове
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
